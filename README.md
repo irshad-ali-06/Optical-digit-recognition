@@ -22,8 +22,7 @@ An end-to-end **Optical Character Recognition (OCR)** and **Document Processing*
 8. [Project Directory Structure](#8-project-directory-structure)
 9. [REST API Reference](#9-rest-api-reference)
 10. [Local Setup & Installation (macOS / Apple Silicon)](#10-local-setup--installation-macos--apple-silicon)
-11. [Deployment Guide (Vercel)](#11-deployment-guide-vercel)
-12. [Limitations & Future Scope](#12-limitations--future-scope)
+11. [Limitations & Future Scope](#12-limitations--future-scope)
 
 ---
 
