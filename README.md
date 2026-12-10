@@ -255,15 +255,6 @@ digit-ocr-system/
    ```
 3. **Commit `model/mnist_model.keras`:** Make sure the `.keras` file is tracked by Git so Vercel bundles it during deployment.
 
-### Deploy Steps
-1. Push your repository to **GitHub**.
-2. Open [vercel.com](https://vercel.com) → **Add New → Project** → import your repository.
-3. Keep the default Python configuration and click **Deploy**.
-4. Open your live `.vercel.app` URL and confirm the top-right badge displays **Model Loaded**.
-
-> **Note:** Keep uploaded test images under Vercel's 4.5 MB request body limit. If `tensorflow-cpu` exceeds the serverless bundle size on a standard Hobby plan, the exact same repository can be deployed on **Render.com** as a Python Web Service using `gunicorn app:app`.
-
----
 
 ## 12. Limitations & Future Scope
 
