@@ -229,34 +229,8 @@ digit-ocr-system/
 
 ---
 
-## 11. Deployment Guide (Vercel)
 
-### Pre-Deployment Checks
-1. **Use cloud-friendly dependencies in `requirements.txt`:**
-   * Use `opencv-python-headless` instead of `opencv-python` to avoid missing Linux GUI library (`libGL.so.1`) errors.
-   * Use `tensorflow-cpu` to reduce serverless bundle size.
-2. **Include `vercel.json` in the project root:**
-   ```json
-   {
-     "version": 2,
-     "builds": [
-       {
-         "src": "app.py",
-         "use": "@vercel/python"
-       }
-     ],
-     "routes": [
-       {
-         "src": "/(.*)",
-         "dest": "app.py"
-       }
-     ]
-   }
-   ```
-3. **Commit `model/mnist_model.keras`:** Make sure the `.keras` file is tracked by Git so Vercel bundles it during deployment.
-
-
-## 12. Limitations & Future Scope
+## 11. Limitations & Future Scope
 
 * **Single-Digit Scope:** Because MNIST consists of isolated digits, the current pipeline classifies **one handwritten digit (`0–9`) per uploaded image**. For best results with phone photos, write a single dark digit on plain white paper and crop close to the digit.
 * **Future Enhancements:**
