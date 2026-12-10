@@ -1,0 +1,44 @@
+# Python virtual environments
+venv/
+.venv/
+env/
+ENV/
+
+# Python bytecode & caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+
+# macOS system files
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# IDE & editor folders
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Environment variables & secrets
+.env
+.env.local
+.env.*.local
+
+# Vercel local deployment metadata
+.vercel
+
+# Logs & temporary files
+*.log
+tmp/
+temp/
+
+# Large raw datasets (keep the repo lightweight; only track mnist_model.keras)
+*.csv
+!sample_*.csv
+dataset/
+datasets/
+mnist_data/

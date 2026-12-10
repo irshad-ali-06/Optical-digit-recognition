@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Visual Intelligence-Based Handwritten Character Classification System</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-900 flex flex-col">
+  <!-- Header Bar -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-20 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <!-- Project Title & Subtitle -->
+        <div class="flex items-start sm:items-center gap-3.5">
+          <div
+            class="h-11 w-11 shrink-0 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm"
+            aria-hidden="true"
+          >
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 016 3.75h2.25m7.5 0H18A2.25 2.25 0 0120.25 6v2.25m0 7.5V18A2.25 2.25 0 0118 20.25h-2.25m-7.5 0H6A2.25 2.25 0 013.75 18v-2.25M9 8.25h6M12 8.25v7.5" />
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-lg sm:text-xl font-bold tracking-tight text-slate-900 leading-snug">
+              Visual Intelligence-Based Handwritten Character Classification System
+            </h1>
+            <div class="mt-1 flex flex-wrap items-center gap-2">
+              <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-indigo-50 text-indigo-700 border border-indigo-200">
+                OCR &amp; Document Processing &bull; Digits 0&ndash;9
+              </span>
+              <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-600 border border-slate-200">
+                MNIST Standard (28&times;28)
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Model Status Badge + Reload Model Button -->
+        <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+          <div
+            id="modelStatusBadge"
+            role="status"
+            aria-live="polite"
+            class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold border bg-amber-50 text-amber-800 border-amber-200"
+          >
+            <span id="modelStatusDot" class="h-2 w-2 rounded-full bg-amber-500"></span>
+            <span id="modelStatusText">Model Missing &bull; Waiting for mnist_model.keras</span>
+          </div>
+
+          <button
+            id="reloadModelBtn"
+            type="button"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 hover:border-slate-400 active:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-1 transition cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+          >
+            <svg id="reloadModelIcon" class="w-3.5 h-3.5 text-slate-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
+            </svg>
+            <span>Reload Model</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Missing-Model Helper Banner (auto-hides once model is loaded) -->
+      <div
+        id="missingModelBanner"
+        class="hidden mt-3 px-3.5 py-2.5 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-900 flex items-center justify-between gap-3"
+      >
+        <div class="flex items-center gap-2">
+          <svg class="w-4 h-4 text-amber-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
+          </svg>
+          <span>
+            <strong>Standby Mode:</strong> Waiting for <code class="font-mono-code bg-amber-100/80 px-1.5 py-0.5 rounded">model/mnist_model.keras</code>.
+            Place your pre-trained Keras model file into the <code class="font-mono-code bg-amber-100/80 px-1.5 py-0.5 rounded">model/</code> folder and click <strong>Reload Model</strong>.
+          </span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+    <!-- Top Two-Column Dashboard -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <!-- Left Column: Document Image Upload -->
+      <section class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-5" aria-labelledby="uploadSectionTitle">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 id="uploadSectionTitle" class="text-base font-bold text-slate-900">
+              1. Document Image Upload
+            </h2>
+            <p class="text-xs text-slate-500 mt-0.5">
+              Upload a scanned or photographed handwritten digit (0&ndash;9)
+            </p>
+          </div>
+          <span class="px-2 py-0.5 rounded text-[11px] font-medium bg-slate-100 text-slate-600 border border-slate-200">
+            PNG &bull; JPG &bull; JPEG
+          </span>
+        </div>
+
+        <!-- Drag-and-Drop Upload Zone (Upload Only: No Camera / No Canvas) -->
+        <div
+          id="dropZone"
+          role="button"
+          tabindex="0"
+          aria-label="Upload handwritten digit image via drag and drop or file picker"
+          class="drop-zone relative rounded-xl border-2 border-dashed border-slate-300 bg-slate-50/70 hover:border-indigo-400 hover:bg-indigo-50/30 p-6 text-center cursor-pointer focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
+        >
+          <input
+            id="fileInput"
+            type="file"
+            accept=".png,.jpg,.jpeg,image/png,image/jpeg"
+            class="sr-only"
+          />
+
+          <div class="mx-auto h-12 w-12 rounded-xl bg-indigo-100 text-indigo-600 flex items-center justify-center mb-3">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
+            </svg>
+          </div>
+
+          <p class="text-sm font-semibold text-slate-800">
+            Drag &amp; drop an image file here
+          </p>
+          <p class="text-xs text-slate-500 mt-1">
+            or choose an image from your computer (max 10 MB)
+          </p>
+
+          <div class="mt-4">
+            <button
+              id="browseFileBtn"
+              type="button"
+              class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200 hover:bg-indigo-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition cursor-pointer"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" />
+              </svg>
+              Browse File
+            </button>
+          </div>
+        </div>
+
+        <!-- Selected File Metadata & Preview -->
+        <div class="rounded-xl border border-slate-200 bg-slate-50 p-4">
+          <div id="noFilePlaceholder" class="text-center py-4">
+            <p class="text-xs font-medium text-slate-500">No image selected yet</p>
+            <p class="text-[11px] text-slate-400 mt-0.5">
+              Accepted formats: <code class="font-mono-code">.png</code>, <code class="font-mono-code">.jpg</code>, <code class="font-mono-code">.jpeg</code>
+            </p>
+          </div>
+
+          <div id="filePreviewDetails" class="hidden flex items-center gap-4">
+            <div class="h-20 w-20 shrink-0 rounded-lg border border-slate-200 checkerboard-bg overflow-hidden flex items-center justify-center p-1">
+              <img
+                id="uploadPreviewImg"
+                alt="Selected handwritten digit preview"
+                class="max-h-full max-w-full object-contain"
+              />
+            </div>
+            <div class="min-w-0 flex-1 space-y-1">
+              <p class="text-xs uppercase tracking-wider font-semibold text-slate-400">
+                Selected File
+              </p>
+              <p id="fileNameText" class="text-sm font-semibold text-slate-800 truncate" title=""></p>
+              <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
+                <span id="fileSizeText">0 KB</span>
+                <span aria-hidden="true">&bull;</span>
+                <span id="fileDimensionsText">Loading dimensions...</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Error Alert -->
+        <div
+          id="errorAlert"
+          role="alert"
+          class="hidden rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-800 flex items-start gap-2.5"
+        >
+          <svg class="w-4 h-4 text-rose-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
+          </svg>
+          <p id="errorAlertMessage" class="flex-1 leading-relaxed"></p>
+          <button
+            id="dismissErrorBtn"
+            type="button"
+            aria-label="Dismiss error message"
+            class="text-rose-500 hover:text-rose-700 font-semibold cursor-pointer"
+          >
+            &times;
+          </button>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="flex flex-col sm:flex-row gap-3 pt-1">
+          <button
+            id="classifyBtn"
+            type="button"
+            disabled
+            class="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 transition cursor-pointer disabled:bg-slate-300 disabled:text-slate-500 disabled:shadow-none disabled:cursor-not-allowed"
+          >
+            <svg
+              id="classifySpinner"
+              class="hidden animate-spin h-4 w-4 text-white"
+              xmlns="http://www.w3.org/2000/svg"
+              fill="none"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+            >
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+            </svg>
+            <span id="classifyBtnText">Classify Handwritten Digit</span>
+          </button>
+
+          <button
+            id="resetBtn"
+            type="button"
+            class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 active:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-slate-400 focus:ring-offset-2 transition cursor-pointer"
+          >
+            Reset
+          </button>
+        </div>
+      </section>
+
+      <!-- Right Column: Visual Intelligence & Prediction Output -->
+      <section class="lg:col-span-7 space-y-6" aria-labelledby="outputSectionTitle">
+        <!-- Card 1: Visual Preprocessing Inspector (Side-by-Side) -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 id="outputSectionTitle" class="text-base font-bold text-slate-900">
+                2. Visual Preprocessing Inspector
+              </h2>
+              <p class="text-xs text-slate-500 mt-0.5">
+                Comparison between raw upload and MNIST-normalized model input
+              </p>
+            </div>
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-600 border border-slate-200">
+              Auto-Invert &bull; Otsu &bull; 28&times;28 Center
+            </span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <!-- Original Uploaded Image Panel -->
+            <div class="rounded-xl border border-slate-200 bg-slate-50/80 p-3.5 flex flex-col">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-semibold text-slate-700">Original Uploaded Image</span>
+                <span id="inspectorOriginalMeta" class="text-[11px] font-mono-code text-slate-400">Raw input</span>
+              </div>
+              <div class="h-44 rounded-lg border border-slate-200 checkerboard-bg flex items-center justify-center p-2 overflow-hidden">
+                <img
+                  id="inspectorOriginalImg"
+                  alt="Original uploaded handwritten digit"
+                  class="hidden max-h-full max-w-full object-contain"
+                />
+                <span id="inspectorOriginalPlaceholder" class="text-xs text-slate-400 text-center px-4">
+                  Awaiting uploaded image
+                </span>
+              </div>
+            </div>
+
+            <!-- 28x28 MNIST Processed Image Panel -->
+            <div class="rounded-xl border border-slate-200 bg-slate-50/80 p-3.5 flex flex-col">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-semibold text-slate-700">28&times;28 MNIST Processed</span>
+                <span class="text-[11px] font-mono-code text-indigo-600 font-medium">(1, 28, 28, 1)</span>
+              </div>
+              <div class="h-44 rounded-lg border border-slate-800 bg-slate-950 flex items-center justify-center p-3 overflow-hidden">
+                <img
+                  id="inspectorProcessedImg"
+                  alt="28 by 28 preprocessed MNIST digit seen by the model"
+                  class="hidden h-36 w-36 object-contain pixelated-preview rounded border border-slate-800"
+                />
+                <span id="inspectorProcessedPlaceholder" class="text-xs text-slate-500 text-center px-4">
+                  Run classification to inspect the 28&times;28 tensor
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 2: Classification Result & Class Probability Breakdown -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-base font-bold text-slate-900">
+                Classification Result &amp; Confidence Distribution
+              </h3>
+              <p class="text-xs text-slate-500 mt-0.5">
+                Softmax probability distribution across target digit classes 0&ndash;9
+              </p>
+            </div>
+            <span id="resultFilenameBadge" class="hidden px-2.5 py-0.5 rounded-full text-[11px] font-mono-code bg-slate-100 text-slate-600 border border-slate-200 max-w-[200px] truncate"></span>
+          </div>
+
+          <!-- Primary Result Banner -->
+          <div
+            id="primaryResultCard"
+            class="rounded-xl border border-slate-200 bg-slate-50 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+          >
+            <div class="flex items-center gap-4">
+              <div
+                class="h-20 w-20 rounded-2xl bg-white border border-slate-200 shadow-sm flex items-center justify-center"
+              >
+                <span
+                  id="predictedDigitDisplay"
+                  class="text-5xl font-extrabold tracking-tight tabular-nums text-slate-300"
+                >
+                  &mdash;
+                </span>
+              </div>
+              <div>
+                <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                  Predicted Digit
+                </p>
+                <p id="predictionSummaryText" class="text-sm font-medium text-slate-600 mt-1">
+                  Upload an image and click Classify
+                </p>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap sm:flex-col sm:items-end gap-2">
+              <span
+                id="confidenceBadge"
+                class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-slate-200 text-slate-600 tabular-nums"
+              >
+                Confidence: &mdash;
+              </span>
+              <span
+                id="latencyBadge"
+                class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-white border border-slate-200 text-slate-500 tabular-nums"
+              >
+                Time: &mdash;
+              </span>
+            </div>
+          </div>
+
+          <!-- Class Probability Breakdown (0-9) -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between text-xs font-semibold text-slate-500 px-1">
+              <span>Class Probabilities (0&ndash;9)</span>
+              <span>Confidence (%)</span>
+            </div>
+            <div id="probabilityBarsContainer" class="space-y-1.5">
+              <!-- Populated cleanly via app.js -->
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Bottom Section: Document Processing Log -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden" aria-labelledby="logSectionTitle">
+      <div class="px-5 sm:px-6 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div>
+            <h2 id="logSectionTitle" class="text-base font-bold text-slate-900">
+              3. Document Processing Log
+            </h2>
+            <p class="text-xs text-slate-500 mt-0.5">
+              Session audit trail for OCR document verification and CSV export
+            </p>
+          </div>
+          <span
+            id="logCountBadge"
+            class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 tabular-nums"
+          >
+            0 records
+          </span>
+        </div>
+
+        <div class="flex items-center gap-2.5">
+          <button
+            id="exportCsvBtn"
+            type="button"
+            disabled
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-1 transition cursor-pointer disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+            </svg>
+            Export CSV
+          </button>
+
+          <button
+            id="clearLogBtn"
+            type="button"
+            disabled
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 active:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-slate-400 focus:ring-offset-1 transition cursor-pointer disabled:bg-slate-100 disabled:text-slate-400 disabled:border-slate-200 disabled:cursor-not-allowed"
+          >
+            Clear Log
+          </button>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto custom-scrollbar max-h-80">
+        <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
+          <thead class="bg-slate-50 sticky top-0 z-10">
+            <tr>
+              <th scope="col" class="px-5 py-3 text-xs font-semibold uppercase tracking-wider text-slate-500 w-16">#</th>
+              <th scope="col" class="px-5 py-3 text-xs font-semibold uppercase tracking-wider text-slate-500">Timestamp</th>
+              <th scope="col" class="px-5 py-3 text-xs font-semibold uppercase tracking-wider text-slate-500">File Name</th>
+              <th scope="col" class="px-5 py-3 text-xs font-semibold uppercase tracking-wider text-slate-500">Predicted Digit</th>
+              <th scope="col" class="px-5 py-3 text-xs font-semibold uppercase tracking-wider text-slate-500">Confidence (%)</th>
+              <th scope="col" class="px-5 py-3 text-xs font-semibold uppercase tracking-wider text-slate-500">Processing Time</th>
+            </tr>
+          </thead>
+          <tbody id="logTableBody" class="divide-y divide-slate-100 bg-white">
+            <tr id="emptyLogRow">
+              <td colspan="6" class="px-5 py-10 text-center text-xs text-slate-400">
+                No documents processed yet. Upload a handwritten digit image above to begin logging classification results.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer class="border-t border-slate-200 bg-white mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <span>Visual Intelligence-Based Handwritten Character Classification System</span>
+      <span>Academic Engineering Project &bull; Optical Character Recognition &amp; Document Processing</span>
+    </div>
+  </footer>
+
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
